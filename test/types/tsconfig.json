@@ -1,0 +1,16 @@
+{
+  "compilerOptions": {
+    "strict": true,
+    "noEmit": true,
+    "skipLibCheck": false,
+    "module": "commonjs",
+    "moduleResolution": "node",
+    "target": "es2020",
+    "types": [],
+    "baseUrl": "../..",
+    "paths": {
+      "@adobe/aio-lib-cloudmanager": ["."]
+    }
+  },
+  "files": ["consumer.ts", "consumer.mts", "global.ts"]
+}

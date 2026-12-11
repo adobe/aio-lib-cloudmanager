@@ -15,7 +15,7 @@ governing permissions and limitations under the License.
  * Find the first non-finished step in a pipeline execution
  *
  * @param {PipelineExecution} execution the execution
- * @returns {PipelineExecutionStepState} the step state or a falsy object if all steps are finished
+ * @returns {PipelineExecutionStepState|undefined} the step state, or undefined if all steps are finished
  */
 function getCurrentStep (execution) {
   return (execution && execution._embedded && execution._embedded.stepStates && execution._embedded.stepStates.filter(ss => ss.status !== 'FINISHED' && ss.status !== 'INCOMPLETE')[0]) || undefined
@@ -25,7 +25,7 @@ function getCurrentStep (execution) {
  * Find the first waiting step in a pipeline execution
  *
  * @param {PipelineExecution} execution the execution
- * @returns {PipelineExecutionStepState} the step state or a falsy object if no step is waiting
+ * @returns {PipelineExecutionStepState|undefined} the step state, or undefined if no step is waiting
  */
 function getWaitingStep (execution) {
   return (execution && execution._embedded && execution._embedded.stepStates && execution._embedded.stepStates.filter(ss => ss.status === 'WAITING')[0]) || undefined

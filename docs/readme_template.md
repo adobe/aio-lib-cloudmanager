@@ -59,6 +59,26 @@ async function sdkTest() {
 }
 ```
 
+### TypeScript
+
+Type declarations are included with the package. Import the runtime functions normally and
+the SDK and API models as types:
+
+```typescript
+import { init } from '@adobe/aio-lib-cloudmanager'
+import type { CloudManagerAPI, Pipeline, ContentFlowInput } from '@adobe/aio-lib-cloudmanager'
+```
+
+`CloudManagerAPI` is the type of the client returned by `init`; it is not a runtime export.
+Some methods return parsed HAL resources, which include `link()` and `original()` methods,
+while other methods return plain JSON.
+
+To regenerate declarations from the checked-in JSDoc, run `npm run typings`. To refresh
+the API model JSDoc, supply a local Swagger specification or the upstream URL to
+`npm run generate-jsdoc-types -- <path-or-url>`, then run `npm run generate-docs` and
+`npm test`. Review upstream schema changes and the generated models before committing them;
+normal package builds do not download the schema.
+
 {{>main-index~}}
 {{>all-docs~}}
 

@@ -33,7 +33,8 @@ const fetch = createFetch()
 
 /* global EmbeddedProgram, Pipeline, PipelineExecution, ListPipelineOptions,
    PipelineStepMetrics, Environment, LogOptionRepresentation,
-   DownloadedLog, PipelineUpdate, Variable, IPAllowedList, PipelineExecutionStepState */ // for linter
+  DownloadedLog, PipelineUpdate, Variable, IPAllowedList, PipelineExecutionStepState,
+  ContentSet, ContentFlow, NewContentSet, ContentFlowInput */ // for linter
 
 /**
  * Returns a Promise that resolves with a new CloudManagerAPI object.
@@ -41,7 +42,7 @@ const fetch = createFetch()
  * @param {string} orgId the organization id
  * @param {string} apiKey the API key for your integration
  * @param {string} accessToken the access token for your integration
- * @param {string} baseUrl the base URL to access the API (defaults to https://cloudmanager.adobe.io)
+ * @param {string} [baseUrl] the base URL to access the API (defaults to https://cloudmanager.adobe.io)
  * @returns {Promise<CloudManagerAPI>} a Promise with a CloudManagerAPI object
  */
 function init (orgId, apiKey, accessToken, baseUrl) {
@@ -72,7 +73,7 @@ class CloudManagerAPI {
    * @param {string} orgId the organization id
    * @param {string} apiKey the API key for your integration
    * @param {string} accessToken the access token for your integration
-   * @param {string} baseUrl the base URL to access the API (defaults to https://cloudmanager.adobe.io)
+   * @param {string} [baseUrl] the base URL to access the API (defaults to https://cloudmanager.adobe.io)
    * @returns {Promise<CloudManagerAPI>} a CloudManagerAPI object
    */
   async init (orgId, apiKey, accessToken, baseUrl) {
@@ -271,7 +272,7 @@ class CloudManagerAPI {
    * Obtain a list of pipelines for the target program.
    *
    * @param {string} programId the program id
-   * @param {ListPipelineOptions} options options
+   * @param {ListPipelineOptions} [options] options
    * @returns {Promise<Pipeline[]>} an array of Pipelines
    */
   async listPipelines (programId, options) {
@@ -293,7 +294,7 @@ class CloudManagerAPI {
    *
    * @param {string} programId the program id
    * @param {string} pipelineId the pipeline id
-   * @param {string} mode the pipeline execution mode
+   * @param {string} [mode] the pipeline execution mode
    * @returns {Promise<PipelineExecution>} the new execution
    */
   async createExecution (programId, pipelineId, mode) {
@@ -325,7 +326,7 @@ class CloudManagerAPI {
    *
    * @param {string} programId the program id
    * @param {string} pipelineId the pipeline id
-   * @param {string} mode the pipeline execution mode
+   * @param {string} [mode] the pipeline execution mode
    * @returns {Promise<string>} the execution url
    * @deprecated use createExecution instead
    */
@@ -630,8 +631,8 @@ class CloudManagerAPI {
    * @param {string} pipelineId the pipeline id
    * @param {string} executionId the execution id
    * @param {string} action the action
-   * @param {string} logFile the log file to select a non-default value
-   * @param {object} outputStream the output stream to write to
+   * @param {string|object} logFile the log file, or the output stream when the default log is selected
+   * @param {object} [outputStream] the output stream when a log file is specified
    * @returns {Promise<object>} a truthy value
    */
   async getExecutionStepLog (programId, pipelineId, executionId, action, logFile, outputStream) {
@@ -671,8 +672,8 @@ class CloudManagerAPI {
    * @param {string} programId the program id
    * @param {string} pipelineId the pipeline id
    * @param {string} action the action
-   * @param {string} logFile the log file to select a non-default value
-   * @param {object} outputStream the output stream to write to
+   * @param {string|object} logFile the log file, or the output stream when the default log is selected
+   * @param {object} [outputStream] the output stream when a log file is specified
    * @returns {Promise<PipelineExecutionStepState>} the completed step state
    */
   async tailExecutionStepLog (programId, pipelineId, action, logFile, outputStream) {
@@ -855,6 +856,16 @@ class CloudManagerAPI {
     return res.headers.get('content-length')
   }
 
+  /**
+   * Tail an environment log to an output stream.
+   *
+   * @param {string} programId the program id
+   * @param {string} environmentId the environment id
+   * @param {string} service the service name
+   * @param {string} name the log name
+   * @param {object} outputStream the output stream to write to
+   * @returns {Promise<void>} completes when tailing stops
+   */
   async tailLog (programId, environmentId, service, name, outputStream) {
     const environment = await this._findEnvironment(programId, environmentId)
     const tailingSasUrl = await this._getTailingSasUrl(programId, environment, service, name)
@@ -1073,7 +1084,7 @@ class CloudManagerAPI {
    * @param {string} programId - the program id
    * @param {string} environmentId - the environment id
    * @param {Variable[]} variables the variables
-   * @returns {Promise<object>} a truthy value
+   * @returns {Promise<boolean>} a truthy value
    */
   async setEnvironmentVariables (programId, environmentId, variables) {
     return this._setVariables(this._getEnvironmentVariablesLink, [programId, environmentId], variables)
@@ -1106,7 +1117,7 @@ class CloudManagerAPI {
    * @param {string} programId - the program id
    * @param {string} pipelineId - the pipeline id
    * @param {Variable[]} variables the variables
-   * @returns {Promise<object>} a truthy value
+   * @returns {Promise<boolean>} a truthy value
    */
   async setPipelineVariables (programId, pipelineId, variables) {
     return this._setVariables(this._getPipelineVariablesLink, [programId, pipelineId], variables)
@@ -1166,7 +1177,7 @@ class CloudManagerAPI {
    * List the program's defined IP Allow Lists
    *
    * @param {string} programId - the program id
-   * @returns {Promise<IPAllowedList>} - the IP Allow Lists
+   * @returns {Promise<IPAllowedList[]|null|undefined>} the IP Allow Lists, if embedded
    */
   async listIpAllowlists (programId) {
     const link = await this._findIpAllowlistsLink(programId)
@@ -1211,7 +1222,7 @@ class CloudManagerAPI {
    * Update the CIDR blocks of an IP Allow List
    *
    * @param {string} programId - the program id
-   * @param {string} ipAllowlistId - the allow list id
+   * @param {string|number} ipAllowlistId - the allow list id
    * @param {string[]} cidrBlocks - the replacement CIDR blocks
    * @returns {Promise<object>} a truthy value
    */
@@ -1232,7 +1243,7 @@ class CloudManagerAPI {
    * Update the CIDR blocks of an IP Allow List
    *
    * @param {string} programId - the program id
-   * @param {string} ipAllowlistId - the allow list id
+   * @param {string|number} ipAllowlistId - the allow list id
    * @returns {Promise<object>} a truthy value
    */
   async deleteIpAllowlist (programId, ipAllowlistId) {
@@ -1248,7 +1259,7 @@ class CloudManagerAPI {
    * Bind an IP Allow List to an environment
    *
    * @param {string} programId - the program id
-   * @param {string} ipAllowlistId - the allow list id
+   * @param {string|number} ipAllowlistId - the allow list id
    * @param {string} environmentId - the environment id
    * @param {string} service - the service name
    * @returns {Promise<object>} a truthy value
@@ -1270,7 +1281,7 @@ class CloudManagerAPI {
    * Unbind an IP Allow List from an environment
    *
    * @param {string} programId - the program id
-   * @param {string} ipAllowlistId - the allow list id
+   * @param {string|number} ipAllowlistId - the allow list id
    * @param {string} environmentId - the environment id
    * @param {string} service - the service name
    * @returns {Promise<object>} a truthy value
@@ -1309,7 +1320,7 @@ class CloudManagerAPI {
    * Create a Content set
    *
    * @param {string} programId - the program id
-   * @param {string} contentSet - the body of the content set.
+   * @param {NewContentSet} contentSet - the body of the content set.
    * @returns {Promise<ContentSet>} the created content set
    */
   async createContentSet (programId, contentSet) {
@@ -1372,7 +1383,7 @@ class CloudManagerAPI {
    *
    * @param {string} programId The program id
    * @param {string} contentSetId The content set id
-   * @param {string} updatedContentSet the body (JSON format)
+   * @param {ContentSet} updatedContentSet the body (JSON format)
    * @returns {Promise<ContentSet>} the updated content set
    */
   async updateContentSet (programId, contentSetId, updatedContentSet) {
@@ -1389,7 +1400,7 @@ class CloudManagerAPI {
    *
    * @param {string} programId The program id
    * @param {string} environmentId  The environment id
-   * @param  {ContentFlow} contentFlow The body of the contentFlow
+   * @param {ContentFlowInput} contentFlow The body of the contentFlow
    * @returns {Promise<ContentFlow>} the created content flow representation
    */
   async createContentFlow (programId, environmentId, contentFlow) {
