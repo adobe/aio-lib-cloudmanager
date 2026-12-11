@@ -8,20 +8,22 @@
   },
   "license": "Apache-2.0",
   "main": "src/index.js",
+  "types": "types.d.ts",
   "scripts": {
-    "generate-jsdoc-types": "curl https://raw.githubusercontent.com/AdobeDocs/cloudmanager-api-docs/main/swagger-specs/api.yaml > api.yaml && node ./tools/generate-jsdoc-types.js > ./src/sdktypes.jsdoc.js",
-    "test": "npm run lint && npm run unit-tests",
+    "generate-jsdoc-types": "node ./tools/generate-jsdoc-types.js",
+    "test": "npm run lint && npm run unit-tests && npm run test:types",
     "jscpd": "jscpd --pattern 'src/**/*.js'",
     "lint": "eslint src test e2e tools --rulesdir eslint_rules",
     "lint-fix": "eslint src test e2e tools --fix --rulesdir eslint_rules",
     "unit-tests": "jest --config test/jest.config.js --maxWorkers=2",
     "e2e": "jest --config e2e/jest.config.js",
-    "typings": "jsdoc -t node_modules/tsd-jsdoc/dist -r src/*.js -d .",
+    "typings": "jsdoc -t node_modules/tsd-jsdoc/dist -r src/*.js -d . && node ./tools/export-types.js",
+    "test:types": "npm run typings && tsc -p test/types/tsconfig.json && node tools/test-packed-types.js",
     "jsdoc": "node ./tools/custom-jsdoc2md.js > README.md",
     "generate-docs": "npm run generate-jsdoc-types && npm run typings && npm run jsdoc",
     "semantic-release": "semantic-release",
     "semantic-release-dry-run": "semantic-release --dry-run",
-    "prepack": "npm run generate-jsdoc-types && npm run typings",
+    "prepack": "npm run typings",
     "version": "npm run generate-docs && git add README.md",
     "postinstall": "husky install",
     "prepublishOnly": "pinst --disable",
@@ -72,7 +74,8 @@
     "semantic-release": "17.4.7",
     "sinon": "13.0.1",
     "stdout-stderr": "0.1.13",
-    "tsd-jsdoc": "2.5.0"
+    "tsd-jsdoc": "2.5.0",
+    "typescript": "4.9.5"
   },
   "engines": {
     "node": ">=17"
